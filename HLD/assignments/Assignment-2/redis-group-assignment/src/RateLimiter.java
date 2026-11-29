@@ -38,7 +38,16 @@ final class RateLimiter {
      */
     static Decision fixedWindow(String userId, int limit, int windowSeconds) {
         long nowSeconds = System.currentTimeMillis() / 1000;
-        throw new UnsupportedOperationException("TODO(1) not implemented yet");
+        long windowNumber = nowSeconds / windowSeconds;
+        String key = String.format("rl:fixed:%s:%d", userId, windowNumber);
+        int count = (int) Redis.num("INCR", key);
+        if (count == 1) {
+            Redis.call("EXPIRE", key, windowSeconds);
+        }
+        boolean allowed = count <= limit;
+        long remaining = Math.max(0, limit - count);
+        long retryAfterSeconds = windowSeconds - (nowSeconds % windowSeconds);
+        return new Decision(allowed, remaining, allowed ? 0 : retryAfterSeconds);
     }
 
     /**
