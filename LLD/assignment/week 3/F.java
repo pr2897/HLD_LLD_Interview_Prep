@@ -211,20 +211,36 @@ class Board {
     }
 }
 
-class Dice {
-    private int count;
+interface RollingStrategy {
+    int roll();
+}
 
-    public Dice(int count) {
-        this.count = count;
+class NormalDice implements RollingStrategy {
+    @Override 
+    public int roll() {
+        return ThreadLocalRandom.current().nextInt(1, 7);
     }
+}
 
+class CrookedDice implements RollingStrategy {
+    @Override
+    public int roll() {
+        int[] options = {2,4,6};
+        return options[ThreadLocalRandom.current().nextInt(0,3)];
+    }
+}
+
+class MultipleDice implements RollingStrategy {
+    private int numberOfDice;
+    public MultipleDice(int numberOfDice) {
+        this.numberOfDice = numberOfDice;
+    }
+    @Override
     public int roll() {
         int total = 0;
-
-        for (int i = 0; i < count; i++) {
-            total += ThreadLocalRandom.current().nextInt(1, 7);
+        for(int i=0;i<numberOfDice;i++) {
+            total += ThreadLocalRandom.current().nextInt(1,7);
         }
-
         return total;
     }
 }
@@ -272,7 +288,7 @@ class Game {
     private final Board board;
     private final GameStartStrategy startStrategy;
     private final GameOverStrategy endStategy;
-    private final Dice dice;
+    private final RollingStrategy dice;
 
     private Game(Builder b) {
         winner = null;
@@ -350,18 +366,18 @@ class Game {
         private Board board;
         private GameStartStrategy startStrategy;
         private GameOverStrategy endStategy;
-        private Dice dice;
+        private RollingStrategy dice;
 
         public Builder(Board b, GameStartStrategy startStrategy, GameOverStrategy endStategy) {
             this.board = b;
             this.startStrategy = startStrategy;
             this.endStategy = endStategy;
             this.players = new ArrayDeque<>();
-            this.dice = new Dice(1);
+            this.dice = new NormalDice();
         }
 
-        public Builder withDice(int count) {
-            this.dice = new Dice(count);
+        public Builder withRollingStategy(RollingStrategy strategy) {
+            this.dice = strategy;
             return this;
         }
 
@@ -408,7 +424,7 @@ class Game {
         return endStategy;
     }
 
-    public Dice getDice() {
+    public RollingStrategy getDice() {
         return dice;
     }
 }
@@ -426,6 +442,7 @@ public class F {
                 .build();
 
         Game game = new Game.Builder(b, new StartWithSpecialNumberStartegy(6), new ExactGameEndStategy(b))
+                .withRollingStategy(new NormalDice())
                 .withPlayer(new Player("Piyush"))
                 .withPlayer(new Player("Ayush"))
                 .build();
