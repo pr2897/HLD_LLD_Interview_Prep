@@ -8,8 +8,7 @@ abstract class Observable<T, D> {
     public  final void removeObserver(T o) { observers.remove(o); }
     public abstract void notifyObservers(D data);
 }
-
-class WeatherStatiion extends Observable<Observer, Double> {
+class WeatherStation extends Observable<Observer, Double> {
     private double temperature;
     public void setTemperature(double t) {
         if(t != temperature) {
